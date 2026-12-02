@@ -4,7 +4,7 @@ namespace Emberwatch.Sim
 {
     /// <summary>
     /// Der Balancing-Bot aus dem Prototyp: baut und verbessert immer den günstigsten bezahlbaren Turm,
-    /// sammelt Münzen ein und läuft sonst zum vordersten Gegner. (Skills kommen mit Phase 2 dazu.)
+    /// sammelt Münzen ein, setzt Skills ein, sobald sie bereit sind, und läuft sonst zum vordersten Gegner.
     /// </summary>
     public class SimBot
     {
@@ -15,6 +15,8 @@ namespace Emberwatch.Sim
         public Vec2 Decide(float dt)
         {
             lastDt = dt;
+            if (g.enemies.Count > 0) { g.UseSkill(0); g.UseSkill(1); } // Skills einsetzen, sobald sie bereit sind
+            if (g.onPlot != null && g.onPlot.level == 0 && g.coins >= g.onPlot.Cost) g.BuildKind("bow"); // bei mehreren Turmarten: Bogenturm wählen
             Plot target = null;
             foreach (var pl in g.plots)
                 if (pl.level < Balance.TowerMaxLevel && g.coins >= pl.Cost && (target == null || pl.Cost < target.Cost)) target = pl;
@@ -39,9 +41,14 @@ namespace Emberwatch.Sim
         }
 
         /// <summary>Spielt einen Lauf bis zum Ende oder bis maxWave und gibt die geschafften Wellen zurück.</summary>
-        public static GameSim Run(Levels levels, string heroId, int maxWave, int seed = 1, float dt = 1f / 30f, float maxTime = 7200f)
+        public static GameSim Run(Levels levels, string heroId, int maxWave, int seed = 1, float dt = 1f / 30f, float maxTime = 7200f, int bossesBeaten = 0)
         {
-            var sim = new GameSim(levels, heroId, seed);
+            var sim = new GameSim(levels, heroId, seed, bossesBeaten);
+            return Play(sim, maxWave, dt, maxTime);
+        }
+
+        public static GameSim Play(GameSim sim, int maxWave, float dt = 1f / 30f, float maxTime = 7200f)
+        {
             var bot = new SimBot(sim);
             while (!sim.over && sim.cleared < maxWave && sim.time < maxTime) sim.Step(dt, bot.Decide(dt));
             return sim;

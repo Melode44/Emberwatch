@@ -6,6 +6,7 @@ namespace Emberwatch.Sim
     {
         static int nextId;
         public readonly int id = ++nextId;
+        // Hinweis: Clone() kopiert auch die id. Zwillinge (Boss 5) teilen sie, die Darstellung nutzt die Objekt-Referenz.
         public EnemyType type;          // null bei Bossen
         public int boss;                // 0 = kein Boss, sonst Nebelfürst 1..n
         public string name;
@@ -14,7 +15,13 @@ namespace Emberwatch.Sim
         public int coins;
         public bool elite, armor, heal, fly, split, phase, child;
         public float slow, invis, sprint, trickT, t2;
+        public float root, marked, poison, poisonDps;
+        public bool frozen;
+        // Bosstricks
+        public bool splitDone, twin;
+        public int heads; public float headT, headFloor, reflect;
         public bool leaked;
+        public Enemy Clone() => (Enemy)MemberwiseClone();
         public bool Alive => hp > 0;
     }
 
@@ -24,7 +31,7 @@ namespace Emberwatch.Sim
         public int baseCost;
         public int level;
         public string kind;   // null = noch nicht gebaut
-        public float hold, cd;
+        public float hold, cd, frozen;
         public int Cost => Balance.PlotCost(baseCost, level);
     }
 
@@ -44,10 +51,37 @@ namespace Emberwatch.Sim
         public bool got;
     }
 
+    /// <summary>Brennender Boden, Eisfeld, Pfeilhagel, Klingenwirbel: Fläche mit Schaden pro Sekunde.</summary>
+    public class Burn
+    {
+        public Vec2 pos;
+        public float R, t, dps;
+        public bool slow, follow;
+        public string kind;
+    }
+
+    public class Turret
+    {
+        public Vec2 pos;
+        public float t, cd, dmg;
+    }
+
+    public class IceWall
+    {
+        public float d, t, dps;
+        public bool stopsBosses;
+    }
+
+    public class SpDrop
+    {
+        public Vec2 pos;
+        public bool got;
+    }
+
     public enum Phase { Pause, Spawn, Fight }
 
     /// <summary>Ereignisse für Grafik und Sound (die Simulation selbst zeichnet nichts).</summary>
-    public enum SimEventKind { WaveStart, BossAppears, EnemyDied, BossDied, Leak, TowerBuilt, TowerUpgraded, HeroHit, TowerShot, CoinPicked, RunOver }
+    public enum SimEventKind { WaveStart, BossAppears, EnemyDied, BossDied, Leak, TowerBuilt, TowerUpgraded, HeroHit, TowerShot, CoinPicked, SkillPicked, SkillCast, BossTrick, RunOver }
 
     public struct SimEvent
     {

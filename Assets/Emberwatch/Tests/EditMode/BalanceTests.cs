@@ -80,4 +80,80 @@ namespace Emberwatch.Tests
             }
         }
     }
+
+    /// <summary>Skills, Skillbaum und Bosstricks.</summary>
+    public class SkillTests
+    {
+        [Test]
+        public void SkillTree_CostsAndLimits()
+        {
+            var p = new Profile { sp = 6 };
+            Assert.IsTrue(p.BuyNode("fire"));   // 1
+            Assert.IsTrue(p.BuyNode("fire"));   // 2
+            Assert.IsTrue(p.BuyNode("fire"));   // 3 → 6 ausgegeben
+            Assert.IsFalse(p.BuyNode("fire"));  // nächster Knoten kostet 5
+            Assert.AreEqual(0, p.SpFree);
+            Assert.AreEqual(3, p.Nodes("fire"));
+        }
+
+        [Test]
+        public void UseSkill_StartsCooldown()
+        {
+            var sim = new GameSim(new Profile());
+            Assert.AreEqual("fire", sim.slots[0]);
+            Assert.IsTrue(sim.UseSkill(0));
+            Assert.IsFalse(sim.UseSkill(0));
+            Assert.AreEqual(15f, sim.CdLeft("fire"), .01f);
+        }
+
+        [Test]
+        public void CooldownNode_ReducesCooldown()
+        {
+            var p = new Profile { sp = 20 };
+            p.BuyNode("fire"); p.BuyNode("fire"); p.BuyNode("fire"); // Knoten 3 = −20 % Abklingzeit
+            var sim = new GameSim(p);
+            Assert.AreEqual(12f, sim.CdOf("fire"), .01f);
+        }
+
+        [Test]
+        public void Upgrades_CostEmbers()
+        {
+            var p = new Profile { embers = 18 };
+            Assert.IsTrue(p.BuyUpgrade(0));  // 8
+            Assert.IsTrue(p.BuyUpgrade(0));  // 10
+            Assert.IsFalse(p.BuyUpgrade(0)); // 13 > 0
+            Assert.AreEqual(2, p.levels.towers);
+            Assert.AreEqual(0, p.embers);
+        }
+
+        [Test]
+        public void Boss5_SplitsAtHalfHealth()
+        {
+            var sim = new GameSim(new Profile());
+            sim.wave = 50;
+            var boss = sim.Spawn("boss:5");
+            boss.d = 100;
+            sim.Damage(boss, boss.max * .6f);
+            Assert.AreEqual(2, sim.enemies.FindAll(e => e.boss == 5).Count);
+        }
+
+        [Test]
+        public void Boss10_HasThreeRandomTricks()
+        {
+            var sim = new GameSim(new Profile(), 7);
+            sim.wave = 100;
+            var boss = sim.Spawn("boss:10");
+            Assert.AreEqual(3, boss.tricks.Count);
+        }
+
+        [Test]
+        public void Bot_WithSkills_BeatsFirstBossAtPower2()
+        {
+            // Im Prototyp fällt Nebelfürst 1 bei Machtstufe 2. Mehrere Seeds, weil Zufall mitspielt.
+            int wins = 0;
+            for (int seed = 1; seed <= 3; seed++)
+                if (SimBot.Run(Levels.Spread(2), "waechterin", 10, seed).bossKills >= 1) wins++;
+            Assert.GreaterOrEqual(wins, 2, "Der Bot sollte Nebelfürst 1 bei Machtstufe 2 meist schaffen");
+        }
+    }
 }
