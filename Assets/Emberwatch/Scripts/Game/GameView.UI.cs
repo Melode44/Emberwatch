@@ -153,7 +153,7 @@ namespace Emberwatch.Game
         void Plate()
         {
             string t = "Emberwatch";
-            float tw = TextW(t, Display, 26);
+            float tw = TextW(t, Gothic, 26);
             var r = new Rect(S(14), S(12), tw + S(44), S(10 + 28 + 2 + 12 + 10));
             Shadow(r, 6, .35f, 12, 4);
             BoxGrad(r, Hex(0x3a2a1e), new Color(34 / 255f, 24 / 255f, 18 / 255f, .25f), Hex(0x6b4a2e), 6);
@@ -163,9 +163,9 @@ namespace Emberwatch.Game
             for (int i = 0; i < 4; i++)
             {
                 float a = i * Mathf.PI / 2;
-                Text(new Rect(tr.x + Mathf.Cos(a) * S(2), tr.y + Mathf.Sin(a) * S(2), tr.width, tr.height), t, Display, 26, A(EmberC, .18f));
+                Text(new Rect(tr.x + Mathf.Cos(a) * S(2), tr.y + Mathf.Sin(a) * S(2), tr.width, tr.height), t, Gothic, 26, A(EmberC, .18f));
             }
-            Text(tr, t, Display, 26, EmberC);
+            Text(tr, t, Gothic, 26, EmberC);
             Text(new Rect(r.x + S(22), r.y + S(41), r.width, S(12)), "P R O T O T Y P", Semi, 9, Muted);
         }
 
@@ -255,7 +255,7 @@ namespace Emberwatch.Game
             float w = Mathf.Min(W * .86f, S(420)), x = (W - w) / 2;
             float total = S(34 + 4 + 17) + (locked ? S(6 + 24) : 0) + S(8 + 7);
             float y = H - S(Wide ? 150 : 196) - total;
-            Text(new Rect(x, y, w, S(34)), hd.name, Display, 32, Ink, TextAnchor.MiddleCenter, false, .85f);
+            Text(new Rect(x, y, w, S(34)), hd.name, Gothic, 32, Ink, TextAnchor.MiddleCenter, false, .85f);
             y += S(38);
             Text(new Rect(x, y, w, S(17)), hd.role, Semi, 13, Gold, TextAnchor.MiddleCenter, false, .8f);
             y += S(17);
@@ -283,7 +283,7 @@ namespace Emberwatch.Game
             // Missionen (Kugel links)
             var mo = new Rect(pad, bottom - S(96), S(96), S(96));
             Orb(mo, new[] { (0f, Hex(0x6b5338)), (.55f, Hex(0x3a2a1c)), (1f, Hex(0x1c140e)) }, Hex(0x8a6238), 3, .35f, .3f, new Color(0, 0, 0, .45f), 12, .25f);
-            Text(mo, "Missionen", Display, 17, Ink, TextAnchor.MiddleCenter);
+            Text(mo, "Missionen", Gothic, 17, Ink, TextAnchor.MiddleCenter);
             if (profile.AnyMissionReady()) RedDot(new Vector2(mo.xMax - S(6 + 5.5f), mo.y + S(6 + 5.5f)));
             if (Click(mo)) OpenTab(Tab.Mis);
 
@@ -296,7 +296,7 @@ namespace Emberwatch.Game
             Orb(po, stops, can ? EmberDeep : Gray(EmberDeep), 3, .35f, .3f, can ? A(EmberC, .45f) : new Color(0, 0, 0, .4f), 20);
             string main = owned ? "Spielen" : "Kaufen", sub = owned ? "" : hd.price + " Embers";
             var col = can ? Dark : Hex(0x2a2a2a);
-            Text(new Rect(po.x, po.y + (sub.Length > 0 ? -S(7) : 0), po.width, po.height), main, Display, 22, col, TextAnchor.MiddleCenter);
+            Text(new Rect(po.x, po.y + (sub.Length > 0 ? -S(7) : 0), po.width, po.height), main, Gothic, 22, col, TextAnchor.MiddleCenter);
             if (sub.Length > 0) Text(new Rect(po.x, po.y + S(16), po.width, po.height), sub, Semi, 10, col, TextAnchor.MiddleCenter);
             if (Click(po))
             {
@@ -316,7 +316,7 @@ namespace Emberwatch.Game
                 var r = new Rect(x0 + (i % cols) * (bw + gap), ty + (i / cols) * (bh + gap), bw, bh);
                 bool sel = tab == tabs[i].Item1;
                 BoxGrad(r, new Color(40 / 255f, 52 / 255f, 60 / 255f, .92f), new Color(22 / 255f, 28 / 255f, 34 / 255f, .92f), sel ? EmberC : Hex(0x4a5a66), 8);
-                Text(r, tabs[i].Item2, Display, 15, sel ? EmberC : Ink, TextAnchor.MiddleCenter);
+                Text(r, tabs[i].Item2, Gothic, 15, sel ? EmberC : Ink, TextAnchor.MiddleCenter);
                 if (tabs[i].Item3) RedDot(new Vector2(r.xMax + S(4) - S(5.5f), r.y - S(4) + S(5.5f)));
                 if (Click(r)) OpenTab(tabs[i].Item1);
             }
@@ -341,7 +341,7 @@ namespace Emberwatch.Game
             if (e.type == EventType.MouseUp && !Dragging && !sr.Contains(e.mousePosition)) { tab = Tab.None; e.Use(); return; }
             Shadow(sr, 18, .5f, 20, -6);
             Box(new Rect(sr.x, sr.y, sr.width, sr.height + S(30)), Hex(0x13171c), Line, 18);
-            Text(new Rect(sr.x + S(18), sr.y + S(12), sw - S(80), S(38)), TabTitles[tab], Display, 26, EmberC);
+            Text(new Rect(sr.x + S(18), sr.y + S(12), sw - S(80), S(38)), TabTitles[tab], Gothic, 26, EmberC);
             var cb = new Rect(sr.xMax - S(14 + 38), sr.y + S(12), S(38), S(38));
             Box(cb, Hover(cb) ? new Color(1, 1, 1, .05f) : Clear, Line, 999);
             Text(cb, "✕", Sym, 18, Ink, TextAnchor.MiddleCenter);
@@ -462,7 +462,7 @@ namespace Emberwatch.Game
             var old = GUI.color; if (!enabled) GUI.color = A(old, .5f);
             Card(r, 14);
             float yy = y + S(14);
-            Text(new Rect(x + S(14), yy, iw, S(27)), title, Display, 22, tc);
+            Text(new Rect(x + S(14), yy, iw, S(27)), title, Gothic, 22, tc);
             yy += S(31);
             Text(new Rect(x + S(14), yy, iw, ih), info, Semi, 13, Muted, TextAnchor.UpperLeft, true);
             yy += ih;
@@ -500,7 +500,7 @@ namespace Emberwatch.Game
             var old = GUI.color; if (!open) GUI.color = A(old, .5f);
             Card(r, 14);
             float yy = y + S(14), xx = x + S(14);
-            Text(new Rect(xx, yy, iw, S(27)), "Boss-Jagd", Display, 22, Hex(0xff6a8a));
+            Text(new Rect(xx, yy, iw, S(27)), "Boss-Jagd", Gothic, 22, Hex(0xff6a8a));
             yy += S(31);
             Text(new Rect(xx, yy, iw, ih), info, Semi, 13, Muted, TextAnchor.UpperLeft, true);
             yy += ih + S(10);
@@ -887,7 +887,7 @@ namespace Emberwatch.Game
             if (Visible(r.y, h)) BoxGrad(r, Hex(0x2b1d3d), Panel, Hex(0x4a3a66), 14, 1, 135);
             float xx = x + S(14), iw = w - S(28), yy = y + S(14);
             Text(new Rect(xx, yy, iw, S(15)), "Saison 1", Semi, 12, Muted); yy += S(23);
-            Text(new Rect(xx, yy, iw, S(27)), "Nebelmond", Display, 22, Violet); yy += S(35);
+            Text(new Rect(xx, yy, iw, S(27)), "Nebelmond", Gothic, 22, Violet); yy += S(35);
             int into = profile.passXp - L * Pass.Xp;
             Text(new Rect(xx, yy, iw, S(17)), "Stufe " + L + " von " + Pass.Tiers, Bold, 13, Ink);
             Text(new Rect(xx, yy, iw, S(17)), L >= Pass.Tiers ? "Maximal" : into + " / " + Pass.Xp + " Erfahrung", Bold, 13, Muted, TextAnchor.MiddleRight);
@@ -950,7 +950,7 @@ namespace Emberwatch.Game
             var r = new Rect(x, y, w, h);
             if (Visible(r.y, h)) BoxGrad(r, Hex(0x3a2112), Panel, EmberDeep, 14, 1, 135, .7f);
             float xx = x + S(14), iw = w - S(28), yy = y + S(14);
-            Text(new Rect(xx, yy, iw, S(29)), "Starter-Bundle", Display, 24, EmberC); yy += S(37);
+            Text(new Rect(xx, yy, iw, S(29)), "Starter-Bundle", Gothic, 24, EmberC); yy += S(37);
             foreach (var l in li) { Text(new Rect(xx + S(4), yy, iw, S(22)), "•  " + l, Semi, 13.5f, Ink); yy += S(22); }
             yy += S(8);
             if (!picking)
@@ -1146,7 +1146,7 @@ namespace Emberwatch.Game
         {
             var old = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(bannerT / .4f));
             float y = H * .22f;
-            Text(new Rect(S(16), y, W - S(32), S(52)), banner, Display, 44, EmberC, TextAnchor.MiddleCenter, false, .6f);
+            Text(new Rect(S(16), y, W - S(32), S(52)), banner, Gothic, 44, EmberC, TextAnchor.MiddleCenter, false, .6f);
             if (!string.IsNullOrEmpty(bannerSub)) Text(new Rect(S(16), y + S(52), W - S(32), S(20)), bannerSub, Semi, 15, Ink, TextAnchor.MiddleCenter, false, .8f);
             GUI.color = old;
         }
@@ -1163,7 +1163,7 @@ namespace Emberwatch.Game
             Fill(new Rect(0, 0, W, H), new Color(10 / 255f, 12 / 255f, 15 / 255f, .88f));
             float h = S(41 + 14 + 48 + 14 + 30 + 14 + 48);
             var r = CardArea(h); float y = r.y;
-            Text(new Rect(r.x, y, r.width, S(41)), "Pause", Display, 34, EmberC, TextAnchor.MiddleCenter); y += S(55);
+            Text(new Rect(r.x, y, r.width, S(41)), "Pause", Gothic, 34, EmberC, TextAnchor.MiddleCenter); y += S(55);
             if (BigBtn(new Rect(r.x, y, r.width, S(48)), "Weiter")) paused = false;
             y += S(62);
             if (Synth.I != null)
@@ -1210,7 +1210,7 @@ namespace Emberwatch.Game
                 note += " +" + res.passXp + " Pass-Erfahrung.";
             }
             float cw = Mathf.Min(S(440), W - S(32));
-            float th = TextH(title, Display, 34, cw), nh = TextH(note, Semi, 15, cw);
+            float th = TextH(title, Gothic, 34, cw), nh = TextH(note, Semi, 15, cw);
             bool lootBox = sim.huntWon;
             float lootH = 0;
             if (lootBox)
@@ -1220,7 +1220,7 @@ namespace Emberwatch.Game
             }
             float h = th + S(14) + S(60) + S(14) + nh + S(14) + (lootBox ? lootH + S(14) : 0) + S(48) + S(14) + S(48);
             var r = CardArea(h); float y = r.y;
-            Text(new Rect(r.x, y, r.width, th), title, Display, 34, EmberC, TextAnchor.MiddleCenter, true); y += th + S(14);
+            Text(new Rect(r.x, y, r.width, th), title, Gothic, 34, EmberC, TextAnchor.MiddleCenter, true); y += th + S(14);
             Facts(r.x, ref y, r.width, (sim.cleared.ToString(), "Wellen", Gold), ("+" + res.embers, "Embers", EmberC), ("+" + sk, "Skillpunkte", Mint));
             Text(new Rect(r.x, y, r.width, nh), note, Semi, 15, Muted, TextAnchor.UpperCenter, true); y += nh + S(14);
             if (lootBox)

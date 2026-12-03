@@ -11,7 +11,7 @@ namespace Emberwatch.Game
     public static class Ui
     {
         public static float u = 1;
-        public static Font Display, Bold, Semi, Sym;
+        public static Font Gothic, Bold, Semi, Sym;
 
         // Farben aus dem Prototyp (CSS-Variablen)
         public static readonly Color Night = Hex(0x12161a), Panel = Hex(0x1b2027), Line = Hex(0x323b45), EmberC = Hex(0xff8a3d), EmberDeep = Hex(0xc4511c),
@@ -31,11 +31,11 @@ namespace Emberwatch.Game
         public static void Init()
         {
             if (textStyle != null) return;
-            Display = Resources.Load<Font>("Fonts/GrenzeGotisch-ExtraBold");
+            Gothic = Resources.Load<Font>("Fonts/GrenzeGotisch-ExtraBold");
             Bold = Resources.Load<Font>("Fonts/Inter-Bold");
             Semi = Resources.Load<Font>("Fonts/Inter-SemiBold");
             try { Sym = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Symbol", "Segoe UI", "Arial Unicode MS", "Arial" }, 16); } catch { }
-            Display ??= SafeOs(new[] { "Georgia", "Times New Roman" });
+            Gothic ??= SafeOs(new[] { "Georgia", "Times New Roman" });
             Bold ??= SafeOs(new[] { "Segoe UI", "Arial" });
             Semi ??= Bold;
             Sym ??= Bold;

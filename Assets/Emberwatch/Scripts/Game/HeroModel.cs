@@ -26,9 +26,9 @@ namespace Emberwatch.Game
         };
 
         /// <summary>Baut den Helden. withLantern: Laterne und warmes Licht (im Lauf und im Menü).</summary>
-        public static Transform Build(string id, Transform parent, bool withLantern = true, string skin = null)
+        public static Transform Build(string id, Transform parent, bool withLantern = true, string skinId = null)
         {
-            var L = For(id, skin);
+            var L = For(id, skinId);
             var root = Kit.Group(parent, "Held " + id);
             var body = Kit.Group(root, "Körper");
             Transform Add(Mesh m, Material mat, float x, float y, float z, Vector3? scale = null, Quaternion rot = default) =>
