@@ -17,7 +17,7 @@ namespace Emberwatch.Game
                 if (File.Exists(FilePath))
                 {
                     var p = JsonUtility.FromJson<Profile>(File.ReadAllText(FilePath));
-                    if (p != null) { p.levels ??= new Levels(); p.tree ??= new System.Collections.Generic.List<Profile.TreeEntry>(); p.loadouts ??= new System.Collections.Generic.List<Profile.Loadout>(); return p; }
+                    if (p != null) { p.levels ??= new Levels(); p.tree ??= new System.Collections.Generic.List<Profile.TreeEntry>(); p.loadouts ??= new System.Collections.Generic.List<Profile.Loadout>(); p.Migrate(); return p; }
                 }
             }
             catch (Exception e) { Debug.LogWarning("Spielstand konnte nicht geladen werden: " + e.Message); }

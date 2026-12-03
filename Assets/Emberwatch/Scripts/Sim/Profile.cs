@@ -10,7 +10,7 @@ namespace Emberwatch.Sim
     [Serializable]
     public class Profile
     {
-        public int version = 1;
+        public int version = 2;
         public int embers;
         public Levels levels = new Levels();
         public int sp;          // gesammelte Skillpunkte (frei = sp − ausgegeben)
@@ -20,6 +20,7 @@ namespace Emberwatch.Sim
         public string hero = "waechterin";
         public List<TreeEntry> tree = new List<TreeEntry>();
         public List<Loadout> loadouts = new List<Loadout>();
+        public List<string> heroesOwned = new List<string>();
 
         [Serializable] public class TreeEntry { public string skill; public int nodes; }
         [Serializable] public class Loadout { public string hero; public string slot1, slot2; }
@@ -51,7 +52,30 @@ namespace Emberwatch.Sim
         }
 
         // ---------- Helden und Skills ----------
-        public bool HeroUnlocked(string heroId) => bossesBeaten >= Content.Hero(heroId).unlockBoss;
+        public bool HeroUnlocked(string heroId) => Content.Hero(heroId).price <= 0 || heroesOwned.Contains(heroId);
+        public int HeroPrice(string heroId) => Content.Hero(heroId).price;
+        public bool CanBuyHero(string heroId) => !HeroUnlocked(heroId) && embers >= HeroPrice(heroId);
+
+        /// <summary>Held mit Embers kaufen. Gibt false zurück, wenn er schon gehört oder das Geld fehlt.</summary>
+        public bool BuyHero(string heroId)
+        {
+            if (!CanBuyHero(heroId)) return false;
+            embers -= HeroPrice(heroId);
+            heroesOwned.Add(heroId);
+            return true;
+        }
+
+        /// <summary>Ältere Spielstände anpassen: Helden, die früher über Bosse frei wurden, bleiben erhalten.</summary>
+        public void Migrate()
+        {
+            heroesOwned ??= new List<string>();
+            if (version < 2)
+            {
+                foreach (var h in Content.Heroes)
+                    if (h.price > 0 && bossesBeaten >= h.unlockBoss && !heroesOwned.Contains(h.id)) heroesOwned.Add(h.id);
+                version = 2;
+            }
+        }
         public bool SkillUnlocked(string skill) { var s = SkillBook.Get(skill); return s != null && bossesBeaten >= s.unlockBoss; }
 
         public Loadout LoadoutFor(string heroId)

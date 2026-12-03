@@ -85,6 +85,24 @@ namespace Emberwatch.Tests
     public class SkillTests
     {
         [Test]
+        public void Heroes_BoughtWithEmbers()
+        {
+            var p = new Profile { embers = 100 };
+            Assert.IsTrue(p.HeroUnlocked("waechterin"));
+            Assert.IsFalse(p.HeroUnlocked("waldlaeufer"));
+            Assert.IsFalse(p.BuyHero("frostweberin"), "zu teuer");
+            Assert.IsTrue(p.BuyHero("waldlaeufer"));
+            Assert.AreEqual(100 - Content.Hero("waldlaeufer").price, p.embers);
+            Assert.IsTrue(p.HeroUnlocked("waldlaeufer"));
+            Assert.IsFalse(p.BuyHero("waldlaeufer"), "nicht doppelt kaufen");
+
+            var old = new Profile { version = 1, bossesBeaten = 2 };
+            old.Migrate();
+            Assert.IsTrue(old.HeroUnlocked("frostweberin"), "alte Freischaltungen bleiben");
+            Assert.IsFalse(old.HeroUnlocked("brann"));
+        }
+
+        [Test]
         public void SkillTree_CostsAndLimits()
         {
             var p = new Profile { sp = 6 };
