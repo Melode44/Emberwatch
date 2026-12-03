@@ -84,7 +84,7 @@ namespace Emberwatch.Game
             if (withLantern)
             {
                 Kit.Part(root, Kit.Sphere(8, 8), Kit.Glow(0xffb36b, 3f), new Vector3(-.17f, .3f, .02f), .05f, default, false, "Laterne");
-                Kit.PointLight(root, Kit.C(0xff9a4d), 2.2f, 3.2f, new Vector3(.2f, .6f, .1f));
+                Kit.PointLight(root, Kit.C(0xff9a4d), .7f, 2.5f, new Vector3(.2f, .6f, .1f));
             }
             return root;
         }

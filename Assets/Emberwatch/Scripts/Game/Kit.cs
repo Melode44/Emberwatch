@@ -69,7 +69,8 @@ namespace Emberwatch.Game
             string key = $"G{K(c)}{boost:0.00}";
             if (mats.TryGetValue(key, out var m)) return m;
             m = new Material(UnlitShader) { name = key };
-            var hdr = new Color(c.r * boost, c.g * boost, c.b * boost, 1f);
+            float b = 1f + (boost - 1f) * .45f; // sanfter, damit nichts blendet
+            var hdr = new Color(c.r * b, c.g * b, c.b * b, 1f);
             m.SetColor("_BaseColor", hdr);
             m.color = hdr;
             mats[key] = m;

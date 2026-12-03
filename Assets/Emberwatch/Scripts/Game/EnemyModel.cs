@@ -316,7 +316,7 @@ namespace Emberwatch.Game
                     break;
             }
             v.r = r; v.h = h; v.color = Kit.C(light);
-            Kit.PointLight(v.model, Kit.C(light), 2.2f, 3.5f, new Vector3(0, h * .6f, 0));
+            Kit.PointLight(v.model, Kit.C(light), .9f, 3f, new Vector3(0, h * .6f, 0));
             v.bossRing = Kit.Part(v.model, Kit.RingFlat(.9f, 1, 40), Kit.Clear(light, .45f, false, 1.4f), new Vector3(0, .04f, 0), r * 1.6f, default, false, "Bossring");
             if (e.tricks.Contains(2)) v.shield = Kit.Part(v.model, Sph, Kit.Clear(0x9fc6ff, .22f), new Vector3(0, h * .5f, 0), h * .6f, default, false, "Schild");
         }

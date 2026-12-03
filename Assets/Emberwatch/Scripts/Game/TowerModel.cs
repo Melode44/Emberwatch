@@ -45,7 +45,7 @@ namespace Emberwatch.Game
                     break;
                 case "fire":
                     flame = Kit.Part(tower, Kit.Cone(.12f, .3f, 8), Kit.Glow(0xff7a2a, 2.6f), new Vector3(0, h + .3f, 0), 1f, default, false, "Flamme");
-                    Kit.PointLight(tower, Kit.C(0xff7a2a), 1.4f, 2f, new Vector3(0, h + .35f, 0));
+                    Kit.PointLight(tower, Kit.C(0xff7a2a), .6f, 2f, new Vector3(0, h + .35f, 0));
                     break;
             }
             ice = Kit.Part(tower, Kit.Box(.6f, h + .3f, .6f), Kit.Clear(0x9fd8ff, .35f), new Vector3(0, (h + .3f) / 2, 0), 1f, default, false, "Eis");

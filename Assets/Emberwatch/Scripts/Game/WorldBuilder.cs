@@ -47,7 +47,7 @@ namespace Emberwatch.Game
             RenderSettings.fogStartDistance = 16f;
             RenderSettings.fogEndDistance = 30f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Kit.C(0x8fa6c0) * .62f;
+            RenderSettings.ambientSkyColor = Kit.C(0x8fa6c0) * .5f;
             RenderSettings.ambientEquatorColor = Kit.C(0x56606a) * .45f;
             RenderSettings.ambientGroundColor = Kit.C(0x1b2218) * .6f;
             RenderSettings.skybox = null;
@@ -64,7 +64,7 @@ namespace Emberwatch.Game
             if (moon == null) moon = new GameObject("Mond").AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = Kit.C(0xb9c8ff);
-            moon.intensity = 1.25f;
+            moon.intensity = .85f;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = .85f;
             moon.transform.rotation = Quaternion.LookRotation(new Vector3(6, -12, -4).normalized);
@@ -76,14 +76,14 @@ namespace Emberwatch.Game
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             prof.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             var bloom = prof.Add<Bloom>(true);
-            bloom.threshold.Override(.9f);
-            bloom.intensity.Override(1.1f);
-            bloom.scatter.Override(.7f);
+            bloom.threshold.Override(1.4f);
+            bloom.intensity.Override(.4f);
+            bloom.scatter.Override(.55f);
             var vig = prof.Add<Vignette>(true);
             vig.intensity.Override(.3f);
             vig.smoothness.Override(.45f);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(.35f);
+            ca.postExposure.Override(-.15f);
             ca.contrast.Override(10f);
             ca.saturation.Override(8f);
             vol.sharedProfile = prof;
@@ -245,7 +245,7 @@ namespace Emberwatch.Game
         // ---------- Glühwürmchen ----------
         void BuildFlies()
         {
-            var m = Kit.Glow(0xffd27a, 4f);
+            var m = Kit.Glow(0xffd27a, 2.5f);
             var mesh = Kit.Sphere(6, 4);
             for (int i = 0; i < 70; i++)
             {
@@ -263,7 +263,7 @@ namespace Emberwatch.Game
             for (int sd = -1; sd <= 1; sd += 2) Kit.Part(g, Kit.Box(.18f, .25f, .22f), Kit.Lit(0x353a42), new Vector3(sd * .5f, .12f, 0));
             portalMat = Kit.Own(Kit.Clear(0x8a6bd6, .35f, true, 1.6f));
             Kit.Part(g, Kit.DiscUpright(.42f, 32, 0, Mathf.PI), portalMat, Vector3.zero, 1f, default, false, "Schimmer");
-            Kit.PointLight(g, Kit.C(0x9b6bff), 2.2f, 3.2f, new Vector3(0, .5f, -.3f));
+            Kit.PointLight(g, Kit.C(0x9b6bff), 1f, 3.2f, new Vector3(0, .5f, -.3f));
             var fogM = Kit.ClearLit(Kit.C(0xaab4c6), .12f);
             for (int i = 0; i < 14; i++)
             {
@@ -293,16 +293,16 @@ namespace Emberwatch.Game
                 Kit.Part(b, Kit.Cyl(.08f, .05f, .12f, 8), Kit.Lit(0x2a2a2e, .5f, .5f), bz + new Vector3(0, .35f, 0));
                 Kit.Part(b, Kit.Cyl(.02f, .02f, .3f, 6), Kit.Lit(0x2a2a2e), bz + new Vector3(0, .15f, 0));
                 braziers.Add(Kit.Part(b, Kit.Cone(.06f, .16f, 6), Kit.Glow(0xffa04a, 2.5f), bz + new Vector3(0, .48f, 0), 1f, default, false, "Glut"));
-                Kit.PointLight(b, Kit.C(0xffa04a), .8f, 1.5f, bz + new Vector3(0, .6f, 0));
+                Kit.PointLight(b, Kit.C(0xffa04a), .35f, 1.5f, bz + new Vector3(0, .6f, 0));
             }
             bFire = Kit.Part(b, Kit.Sphere(12, 10), Kit.Glow(0xffb36b, 3f), new Vector3(0, 1.1f, 0), .14f, default, false, "Feuer");
-            bLight = Kit.PointLight(b, Kit.C(0xff8a3d), 3f, 5f, new Vector3(0, 1.2f, 0));
+            bLight = Kit.PointLight(b, Kit.C(0xff8a3d), 1.4f, 4f, new Vector3(0, 1.2f, 0));
         }
 
         public void Tick(float t)
         {
             bFire.localScale = Vector3.one * .14f * (1 + Mathf.Sin(t * 6) * .12f);
-            bLight.intensity = 3f + Mathf.Sin(t * 7) * .5f;
+            bLight.intensity = 1.4f + Mathf.Sin(t * 7) * .25f;
             foreach (var (tr, o) in puffs) { var p = tr.localPosition; p.y = .4f + Mathf.Sin(t * .8f + o) * .15f; tr.localPosition = p; }
             foreach (var (tr, o) in trees) tr.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.2f + o) * 1.4f);
             foreach (var (tr, b, o) in flies)
