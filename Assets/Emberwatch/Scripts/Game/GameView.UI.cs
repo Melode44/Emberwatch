@@ -114,6 +114,7 @@ namespace Emberwatch.Game
             var col = GUI.color;
             if (!enabled) GUI.color = new Color(1, 1, 1, .45f);
             bool hit = GUI.Button(r, text, style ?? sButton);
+            if (hit) Sfx.Ui();
             GUI.color = col;
             GUI.enabled = was;
             return hit;
@@ -150,6 +151,7 @@ namespace Emberwatch.Game
             Chip(new Rect(R(16), R(84), R(210), R(32)), $"Bestwert: Welle {profile.best}");
             Chip(new Rect(R(16), R(120), R(210), R(32)), $"Nebelfürsten: {Mathf.Min(profile.bossesBeaten, 10)} / 10");
 
+            SoundButtons(R(16), R(160));
             if (panel != Panel.None) { PanelGui(); return; }
 
             var heroes = Content.Heroes;
@@ -193,6 +195,16 @@ namespace Emberwatch.Game
             if (bannerT > 0 && !string.IsNullOrEmpty(banner)) { GUI.Label(new Rect(0, R(170), W, R(40)), banner, sBig); }
         }
 
+        /// <summary>Zwei Schalter: Musik und Effekte getrennt an und aus (wird gespeichert).</summary>
+        void SoundButtons(float x, float y, float w = -1)
+        {
+            var syn = Synth.I;
+            if (syn == null) return;
+            if (w < 0) w = R(103);
+            if (Btn(new Rect(x, y, w, R(36)), "Musik: " + (syn.musicOn ? "an" : "aus"))) syn.SetMusic(!syn.musicOn);
+            if (Btn(new Rect(x + w + R(6), y, w, R(36)), "Effekte: " + (syn.sfxOn ? "an" : "aus"))) syn.SetSfx(!syn.sfxOn);
+        }
+
         void SelectView()
         {
             ShowStageHero(viewHero);
@@ -201,7 +213,7 @@ namespace Emberwatch.Game
 
         void PanelGui()
         {
-            var area = new Rect(R(16), R(164), W - R(32), H - R(270));
+            var area = new Rect(R(16), R(206), W - R(32), H - R(312));
             GUI.Box(area, GUIContent.none, sBox);
             uiRects.Add(area);
             GUILayout.BeginArea(new Rect(area.x + R(14), area.y + R(12), area.width - R(28), area.height - R(24)));
@@ -366,11 +378,12 @@ namespace Emberwatch.Game
 
             if (paused && screen == Screen.Run)
             {
-                var r = new Rect(W / 2 - R(150), H * .36f, R(300), R(190));
+                var r = new Rect(W / 2 - R(150), H * .32f, R(300), R(240));
                 GUI.Box(r, GUIContent.none, sBox);
                 GUI.Label(new Rect(r.x, r.y + R(14), r.width, R(40)), "Pause", sBig);
                 if (Btn(new Rect(r.x + R(20), r.y + R(66), r.width - R(40), R(50)), "Weiter", true, sPrimary)) paused = false;
                 if (Btn(new Rect(r.x + R(20), r.y + R(124), r.width - R(40), R(46)), "Lauf aufgeben")) { paused = false; sim.over = true; }
+                SoundButtons(r.x + R(20), r.y + R(180), (r.width - R(46)) / 2);
             }
         }
 

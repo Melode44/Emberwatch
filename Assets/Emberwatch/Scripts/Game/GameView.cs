@@ -61,6 +61,8 @@ namespace Emberwatch.Game
             cam = Camera.main;
             if (cam == null) { cam = new GameObject("Main Camera").AddComponent<Camera>(); cam.tag = "MainCamera"; }
             WorldBuilder.SetupRendering(cam);
+            if (FindAnyObjectByType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
+            if (Synth.I == null) new GameObject("Klang").AddComponent<Synth>();
             world = new WorldBuilder();
             world.Build();
             EnterMenu();
@@ -134,6 +136,7 @@ namespace Emberwatch.Game
         void EndRun()
         {
             lastEarned = profile.ApplyRun(sim);
+            Sfx.Lose();
             SaveSystem.Save(profile);
             screen = Screen.RunEnd;
         }
@@ -184,6 +187,11 @@ namespace Emberwatch.Game
             world?.Tick(t);
             TickEffects(Time.deltaTime);
             if (bannerT > 0) bannerT -= Time.deltaTime;
+            if (Synth.I != null)
+            {
+                Synth.I.musicMode = screen != Screen.Run || sim == null ? 0 : sim.enemies.Exists(e => e.boss > 0 && e.hp > 0) ? 2 : 1;
+                Synth.I.paused = paused && screen == Screen.Run;
+            }
             if (screen == Screen.Menu) { MenuCamera(t); return; }
             if (sim == null) return;
             float dt = Mathf.Min(.05f, Time.deltaTime);
@@ -215,19 +223,21 @@ namespace Emberwatch.Game
             var p = ToWorld(ev.pos);
             switch (ev.kind)
             {
-                case SimEventKind.WaveStart: Banner("Welle " + ev.value); Ring(p, 0xff8a3d, .3f, 2.2f, .7f); break;
-                case SimEventKind.BossAppears: Banner(ev.text + " erscheint"); Ring(p, 0xd64f7a, .3f, 2.5f, .9f); break;
-                case SimEventKind.BossDied: Banner("Sieg! " + ev.text + " ist besiegt"); Ring(p, 0xffd27a, .3f, 3.5f, 1.2f); break;
-                case SimEventKind.BossTrick: if (!string.IsNullOrEmpty(ev.text)) Banner(ev.text); Ring(p, 0xd64f7a, .3f, 1.8f, .7f); break;
+                case SimEventKind.WaveStart: Sfx.WaveIn(); Banner("Welle " + ev.value); Ring(p, 0xff8a3d, .3f, 2.2f, .7f); break;
+                case SimEventKind.BossAppears: Sfx.BossIn(); Banner(ev.text + " erscheint"); Ring(p, 0xd64f7a, .3f, 2.5f, .9f); break;
+                case SimEventKind.BossDied: Sfx.BossDie(); Sfx.Win(); Banner("Sieg! " + ev.text + " ist besiegt"); Ring(p, 0xffd27a, .3f, 3.5f, 1.2f); break;
+                case SimEventKind.BossTrick: if (ev.value == 6) Sfx.Freeze(); if (!string.IsNullOrEmpty(ev.text)) Banner(ev.text); Ring(p, 0xd64f7a, .3f, 1.8f, .7f); break;
                 case SimEventKind.RunOver: Banner("Die Bastion ist gefallen"); break;
                 case SimEventKind.TowerBuilt:
-                case SimEventKind.TowerUpgraded: Ring(p, 0xf2c14e, .4f, 1.2f, .5f); break;
-                case SimEventKind.SkillCast: Ring(ToWorld(sim.heroPos), 0xffd27a, .3f, 1.8f, .55f); break;
-                case SimEventKind.SkillPicked: popups.Add((p + Vector3.up, "+1 Skillpunkt", Kit.C(0x6fe0d0), 0)); break;
-                case SimEventKind.Leak: Hit(ToWorld(Content.Bastion)); break;
-                case SimEventKind.HeroHit: Slash(ToWorld(sim.heroPos, .4f), ToWorld(ev.pos, .25f), ev.value == 1); break;
+                case SimEventKind.TowerUpgraded: Sfx.Build(); Ring(p, 0xf2c14e, .4f, 1.2f, .5f); break;
+                case SimEventKind.SkillCast: Sfx.Skill(ev.text); Ring(ToWorld(sim.heroPos), 0xffd27a, .3f, 1.8f, .55f); break;
+                case SimEventKind.SkillPicked: Sfx.SkillPoint(); popups.Add((p + Vector3.up, "+1 Skillpunkt", Kit.C(0x6fe0d0), 0)); break;
+                case SimEventKind.Leak: Sfx.Hit(); Hit(ToWorld(Content.Bastion)); break;
+                case SimEventKind.HeroHit: Sfx.Hero(Content.Hero(profile.hero).type, ev.value == 1); Slash(ToWorld(sim.heroPos, .4f), ToWorld(ev.pos, .25f), ev.value == 1); break;
+                case SimEventKind.EnemyDied: Sfx.Die(); break;
+                case SimEventKind.TowerShot: Sfx.Shot(ev.text); break;
+                case SimEventKind.CoinPicked: Sfx.Coin(); break;
             }
-            // Sound hängt hier später an.
         }
 
         void Banner(string s) { banner = s; bannerT = 2.2f; }
