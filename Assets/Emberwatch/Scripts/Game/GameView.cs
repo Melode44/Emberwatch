@@ -40,8 +40,9 @@ namespace Emberwatch.Game
 
         bool joyActive, joyOnUi;
         Vector2 joyOrigin, joyPos;
-        string banner; float bannerT;
-        int lastEarned;
+        string banner, bannerSub; float bannerT;
+        Profile.RunResult lastResult;
+        bool quitRun;
 
         class Effect { public Transform t; public float age, life; public System.Action<Effect, float> tick; public Material mat; }
 
@@ -75,7 +76,8 @@ namespace Emberwatch.Game
         void EnterMenu()
         {
             screen = Screen.Menu;
-            panel = Panel.None;
+            tab = Tab.None;
+            paused = false;
             ClearRun();
             if (!profile.HeroUnlocked(profile.hero)) profile.hero = "waechterin";
             viewHero = profile.hero;
@@ -83,13 +85,14 @@ namespace Emberwatch.Game
             ShowStageHero(viewHero);
         }
 
-        void ShowStageHero(string id)
+        void ShowStageHero(string id, bool force = false)
         {
-            if (stageHeroId == id && stageHero != null) return;
+            string key = id + "|" + profile.SkinOf(id);
+            if (!force && stageHeroId == key && stageHero != null) return;
             if (stageHero != null) Destroy(stageHero.gameObject);
-            stageHero = HeroModel.Build(id, null, true);
+            stageHero = HeroModel.Build(id, null, true, profile.SkinOf(id));
             stageHero.position = WorldBuilder.StagePos;
-            stageHeroId = id;
+            stageHeroId = key;
         }
 
         void MenuCamera(float t)
@@ -107,14 +110,18 @@ namespace Emberwatch.Game
         }
 
         // ---------- Lauf ----------
-        void StartRun()
+        void StartRun(RunMode mode = RunMode.Normal, int boss = 0, int tier = 0)
         {
+            tab = Tab.None;
+            quitRun = false; lastResult = null;
             SaveSystem.Save(profile);
             ClearRun();
             if (stageHero != null) stageHero.gameObject.SetActive(false);
             runRoot = new GameObject("Lauf").transform;
-            sim = new GameSim(profile, Random.Range(1, int.MaxValue));
-            heroTf = HeroModel.Build(profile.hero, runRoot, true);
+            sim = new GameSim(profile, Random.Range(1, int.MaxValue), mode, boss, tier);
+            if (mode == RunMode.Storm) Banner("Ember-Sturm", "10 Minuten · so viele Wellen wie möglich");
+            if (mode == RunMode.Hunt) Banner("Boss-Jagd · Stufe " + sim.tier, Content.Bosses[boss - 1] + " · Bauphase 60 s");
+            heroTf = HeroModel.Build(profile.hero, runRoot, true, profile.SkinOf(profile.hero));
             heroCrystal = heroTf.Find("Körper/crystal");
             foreach (var pl in sim.plots) plotViews.Add(PlotView.Build(runRoot, ToWorld(pl.pos)));
             camFocus = ToWorld(sim.heroPos);
@@ -135,9 +142,14 @@ namespace Emberwatch.Game
 
         void EndRun()
         {
-            lastEarned = profile.ApplyRun(sim);
-            Sfx.Lose();
+            if (sim.huntWon) lastResult = profile.ApplyHuntWin(sim, new System.Random(Random.Range(1, int.MaxValue)));
+            else
+            {
+                lastResult = profile.ApplyRun(sim);
+                if (sim.timeUp) Sfx.Win(); else Sfx.Lose();
+            }
             SaveSystem.Save(profile);
+            paused = false;
             screen = Screen.RunEnd;
         }
 
@@ -152,8 +164,12 @@ namespace Emberwatch.Game
                 if (k.wKey.isPressed || k.upArrowKey.isPressed) my -= 1;
                 if (k.sKey.isPressed || k.downArrowKey.isPressed) my += 1;
                 if (k.spaceKey.wasPressedThisFrame) sim.UseSkill(0);
-                if (k.eKey.wasPressedThisFrame || k.qKey.wasPressedThisFrame) sim.UseSkill(1);
-                if (k.escapeKey.wasPressedThisFrame) paused = !paused;
+                if (k.eKey.wasPressedThisFrame) sim.UseSkill(1);
+                if (k.qKey.wasPressedThisFrame) sim.UseSkill(2);
+                var kinds = new List<string>(Content.Towers.Keys);
+                var digits = new[] { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key };
+                for (int i = 0; i < digits.Length && i < kinds.Count; i++) if (digits[i].wasPressedThisFrame) sim.BuildKind(kinds[i]);
+                if (k.escapeKey.wasPressedThisFrame || k.pKey.wasPressedThisFrame) paused = !paused;
             }
             bool down = false; Vector2 pos = default;
             var ts = Touchscreen.current;
@@ -192,12 +208,24 @@ namespace Emberwatch.Game
                 Synth.I.musicMode = screen != Screen.Run || sim == null ? 0 : sim.enemies.Exists(e => e.boss > 0 && e.hp > 0) ? 2 : 1;
                 Synth.I.paused = paused && screen == Screen.Run;
             }
-            if (screen == Screen.Menu) { MenuCamera(t); return; }
+            if (screen == Screen.Menu)
+            {
+                var kb = Keyboard.current;
+                if (kb != null && tab == Tab.None)
+                {
+                    if (kb.leftArrowKey.wasPressedThisFrame) StepHero(-1);
+                    if (kb.rightArrowKey.wasPressedThisFrame) StepHero(1);
+                }
+                if (kb != null && tab != Tab.None && kb.escapeKey.wasPressedThisFrame) tab = Tab.None;
+                MenuCamera(t);
+                return;
+            }
             if (sim == null) return;
             float dt = Mathf.Min(.05f, Time.deltaTime);
             var move = screen == Screen.Run ? ReadMove() : new Vec2(0, 0);
+            int steps = Balance.BaseSpeed * (profile.ff && sim.mode != RunMode.Storm ? 2 : 1);
             if (screen == Screen.Run && !paused)
-                for (int i = 0; i < Balance.BaseSpeed && !sim.over; i++)
+                for (int i = 0; i < steps && !sim.over; i++)
                 {
                     sim.Step(dt, move);
                     foreach (var ev in sim.events) OnSimEvent(ev);
@@ -228,6 +256,9 @@ namespace Emberwatch.Game
                 case SimEventKind.BossDied: Sfx.BossDie(); Sfx.Win(); Banner("Sieg! " + ev.text + " ist besiegt"); Ring(p, 0xffd27a, .3f, 3.5f, 1.2f); break;
                 case SimEventKind.BossTrick: if (ev.value == 6) Sfx.Freeze(); if (!string.IsNullOrEmpty(ev.text)) Banner(ev.text); Ring(p, 0xd64f7a, .3f, 1.8f, .7f); break;
                 case SimEventKind.RunOver: Banner("Die Bastion ist gefallen"); break;
+                case SimEventKind.HuntWon: Sfx.Win(); break;
+                case SimEventKind.TimeUp: Banner("Zeit abgelaufen"); break;
+                case SimEventKind.Boom: Ring(p, 0xff7a2a, .2f, 1.1f, .45f); break;
                 case SimEventKind.TowerBuilt:
                 case SimEventKind.TowerUpgraded: Sfx.Build(); Ring(p, 0xf2c14e, .4f, 1.2f, .5f); break;
                 case SimEventKind.SkillCast: Sfx.Skill(ev.text); Ring(ToWorld(sim.heroPos), 0xffd27a, .3f, 1.8f, .55f); break;
@@ -240,7 +271,7 @@ namespace Emberwatch.Game
             }
         }
 
-        void Banner(string s) { banner = s; bannerT = 2.2f; }
+        void Banner(string s, string sub = null) { banner = s; bannerSub = sub; bannerT = 2.2f; }
 
         // ---------- Effekte ----------
         void AddEffect(Transform t, float life, System.Action<Effect, float> tick, Material mat = null)
@@ -386,12 +417,13 @@ namespace Emberwatch.Game
                 alive.Add(tu);
                 var tr = FxObj(tu, () =>
                 {
+                    if (tu.spirit) return Kit.Part(runRoot, Kit.Sphere(10, 8), Kit.Glow(0xff9a4a, 2.4f), Vector3.zero, .16f, default, false, "Ember-Geist");
                     var g = Kit.Group(runRoot, "Geschütz");
                     Kit.Part(g, Kit.Cyl(.16f, .2f, .25f, 8), Kit.Lit(0x5a5f66, .4f, .6f), new Vector3(0, .12f, 0));
                     Kit.Part(g, Kit.Box(.08f, .08f, .35f), Kit.Lit(0x3a3f46, .3f, .7f), new Vector3(0, .3f, .1f));
                     return g;
                 });
-                tr.position = ToWorld(tu.pos);
+                tr.position = ToWorld(tu.pos, tu.spirit ? .45f + Mathf.Sin(t * 5 + tu.pos.x) * .08f : 0);
                 tr.rotation = Quaternion.Euler(0, t * 86f, 0);
             }
             // Flächen (Feuer, Eis, Pfeilhagel, Wirbel)

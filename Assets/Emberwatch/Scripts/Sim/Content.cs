@@ -6,7 +6,7 @@ namespace Emberwatch.Sim
 
     public class HeroDef
     {
-        public string id, name, role;
+        public string id, name, role, desc, passive;
         public int unlockBoss;   // alter Freischaltweg, nur noch für alte Spielstände
         public int price;        // Preis in Embers, 0 = von Anfang an da
         public float dmg, rate, range;
@@ -59,11 +59,11 @@ namespace Emberwatch.Sim
         // ---------- Helden ----------
         public static readonly HeroDef[] Heroes =
         {
-            new HeroDef { id = "waechterin", name = "Wächterin", role = "Schwert · Allrounderin", unlockBoss = 0, dmg = 6, rate = .5f, range = 95, type = AttackType.Melee },
-            new HeroDef { id = "waldlaeufer", price = 60, name = "Waldläufer", role = "Bogen · Fernkampf", unlockBoss = 1, dmg = 7, rate = .7f, range = 230, type = AttackType.Arrow, crit = .2f, speed = .95f },
-            new HeroDef { id = "frostweberin", price = 150, name = "Frostweberin", role = "Eismagie · Kontrolle", unlockBoss = 2, dmg = 4, rate = .5f, range = 170, type = AttackType.Frost, chain = 1, slow = 1.5f, speed = .95f },
-            new HeroDef { id = "brann", price = 300, name = "Brann", role = "Hammer · Schmied", unlockBoss = 3, dmg = 14, rate = 1.1f, range = 80, type = AttackType.Melee, splash = 55, speed = .85f, lives = 5, towerBonus = 1.1f },
-            new HeroDef { id = "schattentaenzerin", price = 600, name = "Schattentänzerin", role = "Dolche · Bossjägerin", unlockBoss = 5, dmg = 4, rate = .25f, range = 70, type = AttackType.Melee, bossMul = 1.3f, speed = 1.25f, lives = -3 },
+            new HeroDef { id = "waechterin", desc = "Ausgewogen im Nahkampf. Stärkt Türme mit dem Kriegshorn und sammelt Münzen mit dem Magneten.", passive = "Keine Schwäche", name = "Wächterin", role = "Schwert · Allrounderin", unlockBoss = 0, dmg = 6, rate = .5f, range = 95, type = AttackType.Melee },
+            new HeroDef { id = "waldlaeufer", desc = "Schießt aus großer Entfernung und hält mit Netzen die vordersten Gegner auf.", passive = "20 % Chance auf doppelten Schaden", price = 60, name = "Waldläufer", role = "Bogen · Fernkampf", unlockBoss = 1, dmg = 7, rate = .7f, range = 230, type = AttackType.Arrow, crit = .2f, speed = .95f },
+            new HeroDef { id = "frostweberin", desc = "Eisbolzen verlangsamen und springen auf einen zweiten Gegner. Stark gegen große Wellen.", passive = "Angriffe verlangsamen um 40 %", price = 150, name = "Frostweberin", role = "Eismagie · Kontrolle", unlockBoss = 2, dmg = 4, rate = .5f, range = 170, type = AttackType.Frost, chain = 1, slow = 1.5f, speed = .95f },
+            new HeroDef { id = "brann", desc = "Langsam, aber jeder Hammerschlag trifft mehrere Gegner. Er macht Türme stärker und baut Geschütze.", passive = "Türme +10 % Schaden, Bastion +5", price = 300, name = "Brann", role = "Hammer · Schmied", unlockBoss = 3, dmg = 14, rate = 1.1f, range = 80, type = AttackType.Melee, splash = 55, speed = .85f, lives = 5, towerBonus = 1.1f },
+            new HeroDef { id = "schattentaenzerin", desc = "Sehr schnell, sticht in hohem Tempo zu und springt zum vordersten Gegner.", passive = "+30 % Schaden gegen Bosse, Bastion −3", price = 600, name = "Schattentänzerin", role = "Dolche · Bossjägerin", unlockBoss = 5, dmg = 4, rate = .25f, range = 70, type = AttackType.Melee, bossMul = 1.3f, speed = 1.25f, lives = -3 },
         };
 
         public static HeroDef Hero(string id)

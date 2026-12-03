@@ -68,16 +68,18 @@ namespace Emberwatch.Sim
         public float tower, hero, heroSpeed, coin, magnet;
         public int lives, start;
 
-        public static RunMults From(Levels L, HeroDef h)
+        /// <summary>Werte aus Upgrades, Held und (wenn angegeben) angelegter Ausrüstung.</summary>
+        public static RunMults From(Levels L, HeroDef h, Profile gear = null)
         {
+            float G(string slot) => gear == null ? 0 : gear.GearStat(slot);
             return new RunMults
             {
-                tower = (float)Math.Pow(1.12, L.towers) * h.towerBonus,
-                hero = (float)Math.Pow(1.1, L.hero),
+                tower = (float)Math.Pow(1.12, L.towers) * h.towerBonus * (1 + G("amulett") / 100f),
+                hero = (float)Math.Pow(1.1, L.hero) * (1 + G("waffe") / 100f),
                 heroSpeed = 210f * (1 + .03f * L.hero) * h.speed,
-                lives = 20 + 3 * L.bastion + h.lives,
+                lives = 20 + 3 * L.bastion + h.lives + (int)G("ruestung"),
                 start = 15 + 10 * L.start,
-                coin = 1 + .08f * L.collector,
+                coin = (1 + .08f * L.collector) * (1 + G("laterne") / 100f),
                 magnet = 75f * (1 + .1f * L.collector),
             };
         }

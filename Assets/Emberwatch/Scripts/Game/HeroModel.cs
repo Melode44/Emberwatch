@@ -7,6 +7,15 @@ namespace Emberwatch.Game
     {
         public struct Look { public int body, cape, hair; public string weapon; public bool female; }
 
+        /// <summary>Aussehen eines Helden, mit Skin-Farben, wenn einer angelegt ist.</summary>
+        public static Look For(string id, string skin)
+        {
+            var L = For(id);
+            var k = Sim.Cosmetics.Skin(skin);
+            if (k != null && k.hero == id) { L.body = k.body; L.cape = k.cape; L.hair = k.hair; }
+            return L;
+        }
+
         public static Look For(string id) => id switch
         {
             "waldlaeufer" => new Look { body = 0x4b5d3a, cape = 0x2f3d26, hair = 0x2b1d14, weapon = "bow" },
@@ -17,9 +26,9 @@ namespace Emberwatch.Game
         };
 
         /// <summary>Baut den Helden. withLantern: Laterne und warmes Licht (im Lauf und im Menü).</summary>
-        public static Transform Build(string id, Transform parent, bool withLantern = true)
+        public static Transform Build(string id, Transform parent, bool withLantern = true, string skin = null)
         {
-            var L = For(id);
+            var L = For(id, skin);
             var root = Kit.Group(parent, "Held " + id);
             var body = Kit.Group(root, "Körper");
             Transform Add(Mesh m, Material mat, float x, float y, float z, Vector3? scale = null, Quaternion rot = default) =>

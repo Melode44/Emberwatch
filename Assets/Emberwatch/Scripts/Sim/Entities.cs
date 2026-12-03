@@ -64,6 +64,7 @@ namespace Emberwatch.Sim
     {
         public Vec2 pos;
         public float t, cd, dmg;
+        public bool spirit; // Ember-Geist aus dem Hirtenhorn
     }
 
     public class IceWall
@@ -80,8 +81,10 @@ namespace Emberwatch.Sim
 
     public enum Phase { Pause, Spawn, Fight }
 
+    public enum RunMode { Normal, Storm, Hunt }
+
     /// <summary>Ereignisse für Grafik und Sound (die Simulation selbst zeichnet nichts).</summary>
-    public enum SimEventKind { WaveStart, BossAppears, EnemyDied, BossDied, Leak, TowerBuilt, TowerUpgraded, HeroHit, TowerShot, CoinPicked, SkillPicked, SkillCast, BossTrick, RunOver }
+    public enum SimEventKind { WaveStart, BossAppears, EnemyDied, BossDied, Leak, TowerBuilt, TowerUpgraded, HeroHit, TowerShot, CoinPicked, SkillPicked, SkillCast, BossTrick, RunOver, Boom, HuntWon, TimeUp }
 
     public struct SimEvent
     {

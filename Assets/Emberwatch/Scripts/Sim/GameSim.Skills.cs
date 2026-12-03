@@ -6,7 +6,8 @@ namespace Emberwatch.Sim
     /// <summary>Skills, Abklingzeiten, Buffs, Flächen, Geschütze und Eiswand.</summary>
     public partial class GameSim
     {
-        public string[] slots = new string[2];
+        public string[] slots = new string[3];
+        string echoId; float echoT;
         public readonly Dictionary<string, float> cds = new Dictionary<string, float>();
         public readonly Dictionary<string, float> buffs = new Dictionary<string, float>();
         public readonly List<Burn> burns = new List<Burn>();
@@ -17,7 +18,8 @@ namespace Emberwatch.Sim
         void InitSkills()
         {
             var s = profile.Slots(hero.id);
-            for (int i = 0; i < 2; i++) slots[i] = s[i] != null && profile.SkillUnlocked(s[i]) && SkillBook.Get(s[i])?.hero == hero.id ? s[i] : null;
+            int n = profile.SkillSlots;
+            for (int i = 0; i < 3; i++) slots[i] = i < n && s[i] != null && profile.SkillUnlocked(s[i]) && SkillBook.Get(s[i])?.hero == hero.id ? s[i] : null;
         }
 
         /// <summary>Hat der Skill den Knoten k (0..3) im Baum?</summary>
@@ -30,7 +32,7 @@ namespace Emberwatch.Sim
         public float CdOf(string id)
         {
             var s = SkillBook.Get(id);
-            return s.cd * (Has(id, s.cdNode) ? s.cdFactor : 1);
+            return s.cd * (Has(id, s.cdNode) ? s.cdFactor : 1) * (1 - profile.GearStat("helm") / 100f);
         }
 
         public float CdLeft(string id) => id != null && cds.TryGetValue(id, out var v) ? v : 0;
@@ -44,6 +46,7 @@ namespace Emberwatch.Sim
             cds[id] = CdOf(id);
             skillsUsed++;
             CastSkill(id);
+            if (Myth(8)) { echoId = id; echoT = .5f; } // Spiegelsplitter
             Emit(SimEventKind.SkillCast, heroPos, slot, id);
             return true;
         }
@@ -68,14 +71,21 @@ namespace Emberwatch.Sim
                     float R = 135 * (Has(id, 1) ? 1.25f : 1), dmg = 150 * mh * (Has(id, 0) ? 1.3f : 1);
                     foreach (var e in enemies.ToArray()) if (Active(e) && Vec2.Dist(PosOf(e), h) <= R + e.r) Damage(e, dmg);
                     if (Has(id, 3)) burns.Add(new Burn { pos = h, R = R, t = 4, dps = 40 * mh, kind = "fire" });
+                    if (Myth(4)) SetBuff("trail", 4); // Sturmsporen
                     break;
                 }
-                case "horn": SetBuff("horn", 6 + (Has(id, 0) ? 2 : 0)); break;
+                case "horn":
+                    SetBuff("horn", 6 + (Has(id, 0) ? 2 : 0));
+                    if (Myth(1)) for (int i = 0; i < 3; i++) // Hirtenhorn: drei Ember-Geister
+                        turrets.Add(new Turret { pos = new Vec2(h.x + (float)Math.Cos(i * 2.1) * 40, h.y + (float)Math.Sin(i * 2.1) * 40), t = 6, dmg = 15 * m.hero, spirit = true });
+                    break;
                 case "magnet": SetBuff("magnet", 4 + (Has(id, 0) ? 2 : 0)); break;
                 case "ban":
                 {
                     float R = 120 * (Has(id, 1) ? 1.3f : 1), dur = 3 + (Has(id, 0) ? 1 : 0);
                     foreach (var e in enemies) if (Active(e) && Vec2.Dist(PosOf(e), h) <= R + e.r) e.root = dur;
+                    if (Myth(3)) foreach (var e in enemies) // Weberschleier: zurückziehen
+                        if (Active(e) && !e.fly && Vec2.Dist(PosOf(e), h) <= R + e.r) e.d = Math.Max(1, e.d - 45);
                     break;
                 }
                 case "hail":
@@ -171,7 +181,15 @@ namespace Emberwatch.Sim
             }
         }
 
-        void SkillsPreStep(float dt) { }
+        void SkillsPreStep(float dt)
+        {
+            if (echoId != null) { echoT -= dt; if (echoT <= 0) { var id = echoId; echoId = null; CastSkill(id, .5f); } }
+            if (Buff("trail"))
+            {
+                trailT -= dt;
+                if (trailT <= 0) { trailT = .25f; burns.Add(new Burn { pos = heroPos, R = 35, t = 2, dps = 30 * m.hero, kind = "fire" }); }
+            }
+        }
 
         void Turrets(float dt)
         {

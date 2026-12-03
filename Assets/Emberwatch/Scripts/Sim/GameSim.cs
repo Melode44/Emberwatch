@@ -7,7 +7,7 @@ namespace Emberwatch.Sim
     /// Ein Lauf als reine Simulation ohne Grafik: Wellen, Gegner, Held, Skills, Türme, Münzen, Skillpunkte.
     /// Portiert aus dem Browser-Prototyp (Version 9). Läuft auch im Test ohne Unity-Szene,
     /// damit der Balancing-Bot viele Läufe schnell durchrechnen kann.
-    /// Fehlt noch: Gear und Mythics, Ember-Sturm und Boss-Jagd (Phase 3).
+    /// Mit Ausrüstung und Mythics sowie den Modi Ember-Sturm und Boss-Jagd.
     /// </summary>
     public partial class GameSim
     {
@@ -23,6 +23,15 @@ namespace Emberwatch.Sim
         public float timer = 2.5f, time;
         public bool over;
         public int bossesBeaten;
+
+        // Modus
+        public readonly RunMode mode;
+        public int tier, huntBoss;      // Boss-Jagd: Stufe und Nebelfürst
+        public float timeLeft;          // Ember-Sturm: Restzeit in echten Sekunden
+        public bool build;              // Boss-Jagd: Bauphase vor dem Kampf
+        public bool huntWon, timeUp;
+        public int towersBuilt;
+        int frostHits; float trailT;
 
         public Vec2 heroPos = Content.HeroStart;
         public float heroAtk;
@@ -43,19 +52,34 @@ namespace Emberwatch.Sim
         readonly float flyLen = Vec2.Dist(Content.FlyStart, Content.FlyEnd);
 
         /// <summary>Lauf mit Spielstand (normales Spiel).</summary>
-        public GameSim(Profile p, int seed = 1)
+        public GameSim(Profile p, int seed = 1, RunMode mode = RunMode.Normal, int boss = 0, int huntTier = 0)
         {
             profile = p ?? new Profile();
             hero = Content.Hero(profile.hero);
-            m = RunMults.From(profile.levels, hero);
+            m = RunMults.From(profile.levels, hero, profile);
             rng = new Random(seed);
             lives = m.lives;
             coins = m.start;
             bossesBeaten = profile.bossesBeaten;
             spPity = profile.spPity;
             foreach (var (pos, cost) in Content.Plots) plots.Add(new Plot { pos = pos, baseCost = cost });
+            for (int k = 1; k <= 10; k++) myths[k] = profile.HasMyth(k);
             InitSkills();
+            this.mode = mode;
+            if (mode == RunMode.Storm) { timeLeft = 600; timer = 2; }
+            if (mode == RunMode.Hunt)
+            {
+                tier = Math.Max(1, huntTier); huntBoss = boss; wave = boss * 10 - 1;
+                coins = Gear.HuntCoins(boss, m); timer = 60; build = true;
+            }
         }
+
+        /// <summary>Hat der Spieler einen mythischen Gegenstand von Nebelfürst k angelegt?</summary>
+        public bool Myth(int k) => k > 0 && k < myths.Length && myths[k];
+        readonly bool[] myths = new bool[11];
+
+        /// <summary>Boss-Jagd: Bauphase sofort beenden ("Los").</summary>
+        public void EndBuild() { if (build) { timer = 0; build = false; } }
 
         /// <summary>Lauf nur mit Upgrade-Stufen (für Tests und den Balancing-Bot).</summary>
         public GameSim(Levels levels, string heroId = "waechterin", int seed = 1, int bossesBeaten = 0)
@@ -107,7 +131,7 @@ namespace Emberwatch.Sim
             {
                 int k = int.Parse(item.Substring(5));
                 int b = (k - 1) % 10 + 1;
-                float hp = Balance.BossHp(k, n);
+                float hp = Balance.BossHp(k, n, mode == RunMode.Hunt ? tier : 0);
                 var e = new Enemy { boss = k, name = Content.Bosses[(k - 1) % Content.Bosses.Length], hp = hp, max = hp, speed = 26, d = 0, r = 26, coins = 20 * Balance.CoinN(n), elite = true };
                 if (b == 10)
                 {
@@ -139,8 +163,9 @@ namespace Emberwatch.Sim
             if (e.hp <= 0) return;
             if (e.root > 0 && (Act("ban", 3) || (e.frozen && Act("nova", 3)))) a *= 1.4f;
             if (e.marked > 0) a *= Act("mark", 2) ? 1.75f : 1.5f;
-            if (e.armor && fromTower) a *= .4f;
-            if (e.tricks.Contains(2) && e.hp > e.max * .8f) a *= .5f; // Aschenkoloss: Schild
+            bool kk = fromTower && Myth(2); // Kolosskern
+            if (e.armor && fromTower) a *= kk ? .8f : .4f;
+            if (e.tricks.Contains(2) && e.hp > e.max * .8f) a *= kk ? 1 : .5f; // Aschenkoloss: Schild
             if (e.tricks.Contains(8) && fromTower) // Spiegelwächter: Turmschaden kommt auf die Bastion zurück
             {
                 e.reflect += a; float step = e.max * .1f;
@@ -175,6 +200,13 @@ namespace Emberwatch.Sim
             }
             if (e.split)
                 for (int i = 0; i < 2; i++) Spawn("flitzer", Math.Max(1, e.d - 6 - i * 10), .8f, 9, true);
+            if (e.boss == 0 && Myth(5)) // Grabsiegel: Explosion mit 10 % des Lebens
+            {
+                float dm = e.max * .1f;
+                Emit(SimEventKind.Boom, p);
+                foreach (var o in enemies.ToArray())
+                    if (o != e && o.hp > 0 && o.d > 0 && Vec2.Dist(PosOf(o), p) <= 60 + o.r) Damage(o, dm);
+            }
             int v = Math.Max(1, (int)Math.Round(e.coins * m.coin));
             int pieces = Math.Min(6, v);
             for (int i = 0; i < pieces; i++)
@@ -278,7 +310,14 @@ namespace Emberwatch.Sim
             }
             if (phase == Phase.Fight && enemies.Count == 0)
             {
-                cleared = wave; phase = Phase.Pause; timer = 5;
+                cleared = wave; phase = Phase.Pause; timer = mode == RunMode.Storm ? 1.5f : 5;
+                if (mode == RunMode.Hunt) { over = true; huntWon = true; Emit(SimEventKind.HuntWon, Content.Bastion, huntBoss); return; }
+            }
+            if (phase == Phase.Pause && build && timer <= 0) build = false;
+            if (mode == RunMode.Storm)
+            {
+                timeLeft -= dt / Balance.BaseSpeed;
+                if (timeLeft <= 0) { timeLeft = 0; over = true; timeUp = true; Emit(SimEventKind.TimeUp, Content.Bastion, cleared); return; }
             }
             SkillsPreStep(dt);
 
@@ -393,7 +432,7 @@ namespace Emberwatch.Sim
             var pl = onPlot;
             if (over || pl == null || pl.level != 0 || !Content.Towers.ContainsKey(kind)) return false;
             if (bossesBeaten < Content.Towers[kind].unlockBoss || coins < pl.Cost) return false;
-            coins -= pl.Cost; pl.kind = kind; pl.level = 1;
+            coins -= pl.Cost; pl.kind = kind; pl.level = 1; towersBuilt++;
             Emit(SimEventKind.TowerBuilt, pl.pos, 1, kind);
             return true;
         }
@@ -434,7 +473,7 @@ namespace Emberwatch.Sim
                     pl.hold += dt;
                     if (pl.hold >= 1)
                     {
-                        coins -= pl.Cost; pl.level++; pl.hold = 0;
+                        coins -= pl.Cost; pl.level++; pl.hold = 0; towersBuilt++;
                         Emit(pl.level == 1 ? SimEventKind.TowerBuilt : SimEventKind.TowerUpgraded, pl.pos, pl.level, pl.kind);
                     }
                 }
@@ -453,6 +492,16 @@ namespace Emberwatch.Sim
                     {
                         float mul = Balance.TowerLevelMul(pl.level) * m.tower * TowerBuff();
                         shots.Add(new Shot { pos = new Vec2(pl.pos.x, pl.pos.y - 18), target = best, kind = pl.kind, dmg = T.dmg * mul, bossDmg = T.bossDmg * mul });
+                        if (pl.kind == "bow" && Myth(9)) // Hydrazahn: zwei weitere Pfeile
+                        {
+                            int extra = 0;
+                            foreach (var e in enemies)
+                            {
+                                if (extra >= 2) break;
+                                if (e == best || !Targetable(e)) continue;
+                                if (Vec2.Dist(PosOf(e), pl.pos) <= T.range + e.r) { shots.Add(new Shot { pos = new Vec2(pl.pos.x, pl.pos.y - 18), target = e, kind = "bow", dmg = T.dmg * mul }); extra++; }
+                            }
+                        }
                         Emit(SimEventKind.TowerShot, pl.pos, 0, pl.kind);
                         pl.cd = T.rate * TowerRate();
                     }
@@ -479,6 +528,7 @@ namespace Emberwatch.Sim
                     {
                         Damage(s.target, s.target.boss > 0 && s.bossDmg > 0 ? s.bossDmg : s.dmg, true);
                         if (T.slow > 0 || Buff("soul")) s.target.slow = T.slow > 0 ? T.slow : 1.5f;
+                        if (s.kind == "frost" && Myth(6) && ++frostHits % 5 == 0) s.target.root = Math.Max(s.target.root, 1); // Frostzahn
                     }
                     s.dead = true;
                 }
@@ -500,6 +550,7 @@ namespace Emberwatch.Sim
                     if (Buff("vein")) v = (int)Math.Ceiling(v * 1.5f);
                     coins += v;
                     Emit(SimEventKind.CoinPicked, c.pos, v);
+                    if (Myth(7)) foreach (var k in new List<string>(cds.Keys)) cds[k] = Math.Max(0, cds[k] - .2f); // Fressring
                 }
                 else if (l < (mag ? 5000 : m.magnet)) { float st = Math.Min((mag ? 900 : 520) * dt, l); c.pos += delta * (st / l); }
             }
